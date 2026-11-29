@@ -12,12 +12,16 @@ import java.util.List;
 public class CalculatorWindow extends JFrame implements CalculatorView {
 
     private final JTextField formulaField = new JTextField(20);
+    private final JTextField variableField = new JTextField("x", 10);
+    private final JTextField parametersField = new JTextField(20);
     private final JTextField lowerField = new JTextField(10);
     private final JTextField upperField = new JTextField(10);
     private final JTextField intervalsField = new JTextField("100", 10);
     private final JComboBox<IntegrationMethod> methodBox = new JComboBox<>(IntegrationMethod.values());
     private final JButton calculateButton = new JButton("Вычислить");
     private final JButton deleteButton = new JButton("Удалить");
+    private final JButton shortReportButton = new JButton("Краткий отчёт");
+    private final JButton detailedReportButton = new JButton("Подробный отчёт");
     private final DefaultListModel<Calculation> listModel = new DefaultListModel<>();
     private final JList<Calculation> calculationList = new JList<>(listModel);
 
@@ -37,9 +41,13 @@ public class CalculatorWindow extends JFrame implements CalculatorView {
     }
 
     private void buildLayout() {
-        JPanel form = new JPanel(new GridLayout(5, 2, 5, 5));
+        JPanel form = new JPanel(new GridLayout(7, 2, 5, 5));
         form.add(new JLabel("Формула f(x):"));
         form.add(formulaField);
+        form.add(new JLabel("Переменная интегрирования:"));
+        form.add(variableField);
+        form.add(new JLabel("Параметры (например a=3; b=5):"));
+        form.add(parametersField);
         form.add(new JLabel("Нижний предел a:"));
         form.add(lowerField);
         form.add(new JLabel("Верхний предел b:"));
@@ -50,8 +58,12 @@ public class CalculatorWindow extends JFrame implements CalculatorView {
         form.add(methodBox);
 
         JPanel buttons = new JPanel(new FlowLayout());
+        buttons.add(shortReportButton);
+        buttons.add(detailedReportButton);
         buttons.add(calculateButton);
         buttons.add(deleteButton);
+        shortReportButton.addActionListener(e -> listPresenter.showShortReport());
+        detailedReportButton.addActionListener(e -> listPresenter.showDetailedReport());
 
         JPanel top = new JPanel(new BorderLayout(5, 5));
         top.add(form, BorderLayout.CENTER);
@@ -75,24 +87,38 @@ public class CalculatorWindow extends JFrame implements CalculatorView {
             if (formPresenter.calculateClicked()) listPresenter.refresh();
         });
         deleteButton.addActionListener(e -> listPresenter.deleteSelected());
+
     }
 
     // Строка списка: параметры решения и ответ
     private String describe(Calculation c) {
-        return "f(x) = " + c.getFormula()
+        return "f(" + c.getVariable() + ") = " + c.getFormula()
+                + " | параметры: " + (c.getParameters().isEmpty() ? "нет" : c.getParameters())
                 + " | [" + String.format("%.4f", c.getLower())
                 + "; " + String.format("%.4f", c.getUpper()) + "]"
                 + " | " + c.getMethod()
                 + " | n = " + c.getIntervals()
-                + " | I = " + String.format("%.8f", c.getResult());
+                + " | I = " + String.format("%.8f", c.getResult())
+                + " | T = " + c.getElapsedNanoTime() + " нс";
     }
 
     @Override public String getFormula()            { return formulaField.getText(); }
+
     @Override public String getLowerText()          { return lowerField.getText(); }
     @Override public String getUpperText()          { return upperField.getText(); }
     @Override public String getIntervalsText()      { return intervalsField.getText(); }
     @Override public IntegrationMethod getMethod()  { return (IntegrationMethod) methodBox.getSelectedItem(); }
     @Override public Calculation getSelected()      { return calculationList.getSelectedValue(); }
+
+    @Override
+    public String getVariableName() {
+        return variableField.getText();
+    }
+
+    @Override
+    public String getParametersText() {
+        return parametersField.getText();
+    }
 
     @Override
     public void clearForm() {
@@ -105,6 +131,16 @@ public class CalculatorWindow extends JFrame implements CalculatorView {
     public void showCalculations(List<Calculation> calculations) {
         listModel.clear();
         for (Calculation c : calculations) listModel.addElement(c);
+    }
+
+    @Override
+    public void showReport(String report) {
+        JOptionPane.showMessageDialog(
+                this,
+                report,
+                "Отчёт о вычислении",
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
     @Override
